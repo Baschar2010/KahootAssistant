@@ -6,7 +6,7 @@ class Prefs(context: Context) {
     private val sp = context.applicationContext.getSharedPreferences("quiz_assistant_settings", Context.MODE_PRIVATE)
 
     var autoTap: Boolean
-        get() = sp.getBoolean(KEY_AUTO_TAP, false)
+        get() = sp.getBoolean(KEY_AUTO_TAP, true)
         set(value) = sp.edit().putBoolean(KEY_AUTO_TAP, value).apply()
 
     var scanIntervalMs: Int

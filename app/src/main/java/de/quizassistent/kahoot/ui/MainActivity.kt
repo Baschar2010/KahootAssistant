@@ -177,6 +177,16 @@ class MainActivity : AppCompatActivity() {
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         setPermission(binding.rowNotifications.permStatus, notificationsOk)
         setPermission(binding.rowCapture.permStatus, ScreenCaptureManager.isCapturing)
+        // Automatisch starten, sobald alles bereit ist (nur noch manuell nötige Rechte aktivieren)
+        val allReady = Settings.canDrawOverlays(this) && isAccessibilityEnabled() && notificationsOk && ScreenCaptureManager.isCapturing
+        if (allReady && !AssistantController.state.running) {
+            AssistantController.start()
+            FloatingAssistantService.start(this)
+        }
+        // Capture-Berechtigung automatisch anfordern, sobald Overlay + Bedienungshilfe ok sind
+        if (Settings.canDrawOverlays(this) && isAccessibilityEnabled() && !ScreenCaptureManager.isCapturing) {
+            startActivity(Intent(this, CapturePermissionActivity::class.java))
+        }
     }
 
     private fun setPermission(view: android.widget.TextView, ok: Boolean) {
