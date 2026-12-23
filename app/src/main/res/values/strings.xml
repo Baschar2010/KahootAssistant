@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Quiz Assistant</string>
+    <string name="accessibility_label">Quiz Assistant (Bildschirmlesen)</string>
+    <string name="accessibility_description">Liest sichtbare Texte anderer Apps und kann auf freigegebene Antworten klicken. Nur manuell aktivieren.</string>
+
+    <string name="title_status">Status</string>
+    <string name="title_permissions">Berechtigungen</string>
+    <string name="title_settings">Einstellungen</string>
+    <string name="title_live">Erkennung</string>
+    <string name="title_log">Protokoll</string>
+
+    <string name="perm_overlay">Schwebender Knopf</string>
+    <string name="perm_accessibility">Bildschirmzugriff</string>
+    <string name="perm_notifications">Benachrichtigungen</string>
+    <string name="perm_capture">Bildschirmaufnahme</string>
+    <string name="perm_grant">Öffnen</string>
+    <string name="perm_ok">Erteilt</string>
+    <string name="perm_missing">Fehlt</string>
+
+    <string name="start">Start</string>
+    <string name="stop">Stopp</string>
+    <string name="state_idle">Inaktiv</string>
+    <string name="state_running">Aktiv</string>
+    <string name="state_error">Fehler</string>
+
+    <string name="label_question">Frage</string>
+    <string name="label_options">Antworten</string>
+    <string name="label_answer">Vorschlag</string>
+    <string name="label_confidence">Sicherheit</string>
+    <string name="label_engine">Engine</string>
+    <string name="label_latency">Dauer</string>
+    <string name="label_memory">Speicher</string>
+    <string name="label_source">Quelle</string>
+    <string name="label_detection">Erkennung</string>
+    <string name="label_recognition">Lesedauer</string>
+    <string name="title_selftest">Selbsttest (sicher)</string>
+    <string name="button_selftest">Test ausführen</string>
+    <string name="selftest_idle">Noch kein Test ausgeführt. Der Test nutzt nur Beispiel-Frames und tippt nicht.</string>
+    <string name="selftest_running">Test läuft …</string>
+
+    <string name="setting_autotap">Automatisches Antippen</string>
+    <string name="setting_autotap_summary">Nur wenn Bildschirmzugriff aktiv ist und explizit eingeschaltet</string>
+    <string name="setting_scan_interval">Scan-Intervall</string>
+    <string name="setting_capture_mode">Bildquelle</string>
+    <string name="setting_theme">Darstellung</string>
+    <string name="setting_min_confidence">Mindest-Sicherheit</string>
+
+    <string name="clear_cache">Cache leeren</string>
+    <string name="hint">Nur für private Spiele mit Freunden. Nicht für Prüfungen oder öffentliche Wettbewerbe verwenden.</string>
+    <string name="no_question">Noch keine Frage erkannt.</string>
+    <string name="empty_log">Noch keine Ereignisse.</string>
+
+    <string-array name="capture_modes">
+        <item>Automatisch (Accessibility zuerst)</item>
+        <item>Nur Accessibility-Text</item>
+        <item>Nur MediaProjection + OCR</item>
+    </string-array>
+    <string-array name="scan_intervals">
+        <item>250 ms (schnell)</item>
+        <item>400 ms (empfohlen)</item>
+        <item>700 ms (sparsam)</item>
+    </string-array>
+    <string-array name="themes">
+        <item>System</item>
+        <item>Hell</item>
+        <item>Dunkel</item>
+    </string-array>
+
+    <string name="channel_name">Quiz Assistant Steuerung</string>
+    <string name="channel_description">Dauerhafte Benachrichtigung für den schwebenden Knopf und die Bildschirmlese.</string>
+    <string name="notif_capture_title">Bildschirmaufnahme aktiv</string>
+    <string name="notif_overlay_title">Quiz Assistant bereit</string>
+</resources>
