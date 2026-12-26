@@ -1,11 +1,15 @@
 package de.quizassistent.kahoot.core
 
+import android.util.Log
+
 object AppLog {
+    private const val TAG = "QuizAssistant"
     private val events = mutableListOf<ScanEvent>()
     private val listeners = mutableListOf<(List<ScanEvent>) -> Unit>()
 
     @Synchronized
     fun add(level: LogLevel, message: String) {
+        Log.d(TAG, "$level: $message")
         events.add(0, ScanEvent(System.currentTimeMillis(), level, message))
         while (events.size > 80) events.removeAt(events.size - 1)
         val snapshot = events.toList()

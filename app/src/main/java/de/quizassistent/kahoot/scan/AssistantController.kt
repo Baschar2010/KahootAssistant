@@ -293,6 +293,11 @@ object AssistantController {
         }
 
         val question = analysis.question
+        AppLog.add(
+            LogLevel.SUCCESS,
+            "Erkannt ($source, ${analysis.reason}): ${question.text.take(90)} | " +
+                "Optionen: ${question.options.joinToString(", ") { it.text.take(40) }}"
+        )
         val cached = cache.get(question.identityKey)
         val result: de.quizassistent.kahoot.core.SolveResult
         if (cached != null) {
