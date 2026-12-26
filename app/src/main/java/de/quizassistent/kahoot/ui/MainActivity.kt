@@ -33,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var prefs: Prefs
     private var uiReady = false
+    private var capturePromptShown = false
 
     private val stateListener: (AssistantState) -> Unit = { state ->
         runOnUiThread { if (uiReady) renderState(state) }
@@ -107,6 +108,10 @@ class MainActivity : AppCompatActivity() {
     private fun setupControls() {
         binding.buttonStart.setOnClickListener {
             AssistantController.start()
+            if (!isAccessibilityEnabled()) {
+                AppLog.add(LogLevel.WARN, "Starte ohne Bildschirmzugriff – bitte zuerst bei Berechtigungen aktivieren")
+                refreshPermissions()
+            }
             if (Settings.canDrawOverlays(this)) FloatingAssistantService.start(this)
         }
         binding.buttonStop.setOnClickListener {
@@ -172,19 +177,24 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshPermissions() {
         setPermission(binding.rowOverlay.permStatus, Settings.canDrawOverlays(this))
-        setPermission(binding.rowAccessibility.permStatus, isAccessibilityEnabled())
+        val accessibilityOk = isAccessibilityEnabled()
+        setPermission(binding.rowAccessibility.permStatus, accessibilityOk)
+        binding.textSetupHint.visibility = if (accessibilityOk) View.GONE else View.VISIBLE
         val notificationsOk = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         setPermission(binding.rowNotifications.permStatus, notificationsOk)
         setPermission(binding.rowCapture.permStatus, ScreenCaptureManager.isCapturing)
-        // Automatisch starten, sobald alles bereit ist (nur noch manuell nötige Rechte aktivieren)
-        val allReady = Settings.canDrawOverlays(this) && isAccessibilityEnabled() && notificationsOk && ScreenCaptureManager.isCapturing
+        // Automatisch starten, sobald Bildschirmzugriff aktiv ist (auch ohne Bildschirmaufnahme)
+        val allReady = isAccessibilityEnabled() && notificationsOk
         if (allReady && !AssistantController.state.running) {
             AssistantController.start()
-            FloatingAssistantService.start(this)
+            if (Settings.canDrawOverlays(this)) FloatingAssistantService.start(this)
         }
-        // Capture-Berechtigung automatisch anfordern, sobald Overlay + Bedienungshilfe ok sind
-        if (Settings.canDrawOverlays(this) && isAccessibilityEnabled() && !ScreenCaptureManager.isCapturing) {
+        // Bildschirmaufnahme einmalig pro Sitzung anfragen (nach Ablehnung nicht erneut aufdrängen)
+        if (!capturePromptShown && Settings.canDrawOverlays(this) &&
+            isAccessibilityEnabled() && !ScreenCaptureManager.isCapturing
+        ) {
+            capturePromptShown = true
             startActivity(Intent(this, CapturePermissionActivity::class.java))
         }
     }

@@ -35,9 +35,19 @@ object KahootScreenDetector {
         "rangliste" to 2,
         "punktestand" to 1,
         "join at" to 1,
+        "game pin" to 3,
+        "kahoot.it" to 5,
+        "nickname" to 2,
+        "spitzname" to 2,
+        "spiel-pin" to 3,
         "pin" to 1,
         "question" to 1,
         "frage" to 1
+    )
+
+    private val QUIZ_UI = Regex(
+        "^\\d{1,2}:\\d{2}$|^(frage|question|antwort|answer|zeit|time|punkte|points|spieler|players)\\b",
+        RegexOption.IGNORE_CASE
     )
 
     fun isKahootPackage(packageName: String?): Boolean {
@@ -45,7 +55,17 @@ object KahootScreenDetector {
         return value in PACKAGES || value.contains("kahoot")
     }
 
-    fun detect(lines: List<String>, packageName: String? = null): Detection {
+    /**
+     * `structuredQuestion` ist true, wenn eine vollständige Frage mit mindestens
+     * zwei Antwortoptionen geparst wurde. Auf manchen Geräten (Kahoot im Browser,
+     * ROMs mit eingeschränkter Paketmeldung) fehlt sowohl Paketname als auch Logo-Text;
+     * dann erkennt die Fragenstruktur plus Quiz-Oberfläche die Kahoot-Ansicht trotzdem.
+     */
+    fun detect(
+        lines: List<String>,
+        packageName: String? = null,
+        structuredQuestion: Boolean = false
+    ): Detection {
         if (isKahootPackage(packageName)) {
             return Detection(true, 100, "Kahoot-Prozess im Vordergrund", true)
         }
@@ -54,10 +74,12 @@ object KahootScreenDetector {
         for ((marker, weight) in TEXT_MARKERS) {
             if (TextNormalizer.ascii(marker) in joined) score += weight
         }
-        return if (score >= 3) {
-            Detection(true, score, "Kahoot-Oberfläche anhand von Text erkannt ($score)")
-        } else {
-            Detection(false, score, "Keine Kahoot-Oberfläche erkannt")
+        if (score >= 3) {
+            return Detection(true, score, "Kahoot-Oberfläche anhand von Text erkannt ($score)")
         }
+        if (structuredQuestion && (score >= 1 || lines.any { QUIZ_UI.containsMatchIn(TextNormalizer.display(it)) })) {
+            return Detection(true, score + 3, "Fragenbildschirm mit Antwortoptionen erkannt")
+        }
+        return Detection(false, score, "Keine Kahoot-Oberfläche erkannt")
     }
 }

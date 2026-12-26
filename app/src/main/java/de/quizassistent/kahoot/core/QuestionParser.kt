@@ -19,14 +19,15 @@ object QuestionParser {
     )
 
     private val NOISE_PREFIXES = listOf(
-        "frage ", "question ", "runde ", "round ", "zeit ", "zeit:", "time left",
-        "time ", "spieler ", "player ", "pin:", "pin ", "code:", "join at"
+        "runde ", "round ", "zeit ", "zeit:", "time left",
+        "time ", "spieler ", "player ", "pin:", "pin ", "code:", "join at",
+        "spiel-pin", "game pin", "nickname", "spitzname"
     )
 
     private val NOISE_REGEXES = listOf(
         Regex("^\\d{1,2}:\\d{2}$"),
         Regex("^\\d{1,3}\\s*(s|sek|sec|ms)$"),
-        Regex("^(frage|question|runde|round)\\s+\\d+\\s*(von|of|/)?\\s*\\d*$")
+        Regex("^(frage|question|runde|round)\\s+\\d+\\s*(von|of|/|:)?\\s*\\d*$")
     )
 
     // (Begriff, Gewicht): allgemeine Einleitungen zählen wenig, fachspecifische Begriffe viel.
@@ -140,6 +141,61 @@ object QuestionParser {
             ?: Regex("^\\s*[\\p{P}\\p{S}\\s]*([A-Da-d])\\s+[-–—]\\s*").find(t)
     }
 
+    /**
+     * Kahoot zeigt Antwortkacheln ohne A/B/C/D-Marker, dafür aber als gleich große
+     * Rechtecke (meist 2x2). Findet eine solche Gruppe anhand der Bildschirmpositionen.
+     * Liefert (Fragenzeilen, sortierte Antwortzeilen) oder null, wenn kein eindeutiges
+     * Kachel-Muster vorliegt.
+     */
+    private fun detectOptionsByBounds(cleaned: List<CleanLine>): Pair<List<CleanLine>, List<CleanLine>>? {
+        val candidates = cleaned.filter {
+            val b = it.bounds ?: return@filter false
+            b.width >= 80 && b.height >= 35 && it.text.length <= 90
+        }
+        if (candidates.size < 2) return null
+
+        var bestGroup = emptyList<CleanLine>()
+        var bestScore = 0
+        for (anchor in candidates) {
+            val ab = anchor.bounds!!
+            val group = candidates.filter {
+                val b = it.bounds!!
+                val w = b.width.toFloat() / ab.width.coerceAtLeast(1)
+                val h = b.height.toFloat() / ab.height.coerceAtLeast(1)
+                w in 0.75f..1.33f && h in 0.70f..1.43f
+            }
+            if (group.size !in 2..4) continue
+            val averageY = group.sumOf { it.bounds!!.centerY } / group.size
+            // Größere Gruppen gewinnen; bei Gleichstand die weiter unten liegende
+            // (Antwortkacheln stehen unter der Frage).
+            val score = group.size * 1000 + averageY / 100
+            if (score > bestScore) {
+                bestScore = score
+                bestGroup = group
+            }
+        }
+        if (bestGroup.size < 2) return null
+
+        val groupSet = bestGroup.toSet()
+        val questionLines = cleaned.filter { it !in groupSet }
+        if (questionLines.isEmpty()) return null
+        val questionText = questionLines.joinToString(" ") { it.text }.trim()
+        if (questionText.length < 3) return null
+
+        val optionTop = bestGroup.minOf { it.bounds!!.top }
+        // Keine weiteren Textzeilen dürfen innerhalb des Kachelstreifens liegen.
+        val intruders = questionLines.filter {
+            val b = it.bounds
+            b != null && b.bottom > optionTop + 30 && b.top < bestGroup.maxOf { it.bounds!!.bottom } - 30
+        }
+        if (intruders.isNotEmpty()) return null
+
+        val ordered = bestGroup.sortedWith(
+            compareBy<CleanLine> { it.bounds!!.top / 50 }.thenBy { it.bounds!!.left }
+        )
+        return questionLines to ordered
+    }
+
     fun detectSubject(text: String): Subject {
         val a = TextNormalizer.ascii(text)
         var best: Subject = Subject.UNKNOWN
@@ -192,13 +248,19 @@ object QuestionParser {
             }
             current?.let { optionLines.add(it) }
         } else {
-            val candidate = cleaned.takeLast(4)
-            val looksLikeOptions = candidate.size >= 3 && candidate.all { it.text.length <= 90 }
-            if (looksLikeOptions && cleaned.size >= 5) {
-                questionLines = cleaned.dropLast(4)
-                optionLines.addAll(candidate)
+            val byBounds = detectOptionsByBounds(cleaned)
+            if (byBounds != null) {
+                questionLines = byBounds.first
+                optionLines.addAll(byBounds.second)
             } else {
-                questionLines = cleaned
+                val candidate = cleaned.takeLast(4)
+                val looksLikeOptions = candidate.size >= 3 && candidate.all { it.text.length <= 90 }
+                if (looksLikeOptions && cleaned.size >= 5) {
+                    questionLines = cleaned.dropLast(4)
+                    optionLines.addAll(candidate)
+                } else {
+                    questionLines = cleaned
+                }
             }
         }
 

@@ -1,7 +1,8 @@
 # Testbericht (tatsächlich durchgeführt)
 
-Datum: 23.12.2026 · Umgebung: Windows, OpenJDK (Gradle 8.11.1 Wrapper),
-Android SDK 34/35/36, AGP 8.9.1, Kotlin 2.1.20 · Version 1.2.0, versionCode 3.
+Datum: 23.12.2026, ergänzt 26.12.2026 · Umgebung: Windows, OpenJDK (Gradle 8.11.1 Wrapper),
+Android SDK 34/35/36, AGP 8.9.1, Kotlin 2.1.20 · Abschnitte 1–6: Version 1.2.0 (versionCode 3);
+Abschnitt 7: **aktuell Version 1.3.0 (versionCode 4)**.
 
 ## 1. Unit-Tests (JVM) — durchgeführt
 
@@ -123,3 +124,28 @@ Berechtigungen der ML-Kit-Abhängigkeit werden per `tools:node="remove"` entfern
 
 Die Instrumented Smoke Tests sind im Quellcode vorhanden, wurden aber nicht auf einem Gerät
 ausgeführt. Es werden keine Gerätetestergebnisse erfunden.
+
+## 7. Realgeräte-Fix 1.3.0 — durchgeführt am 26.12.2026
+
+Befehl: `.\gradlew.bat testDebugUnitTest assembleDebug assembleRelease --no-daemon`
+Ergebnis: **BUILD SUCCESSFUL**, **62 JVM-Tests, 0 Fehler** (5 neue Tests in `RealDeviceFixTest`).
+
+Neue gemessene Werte (JVM, keine Gerätezeit):
+
+| Messung | 1.2.0 | 1.3.0 |
+|---|---:|---:|
+| Wissenssuche | 0,1637 ms | **0,1072 ms** (n=1000) |
+| Solver | 0,167 ms | **0,088 ms** (n=100) |
+| Erkennung/Tracker | 1,2330 ms | **0,8081 ms** (n=400) |
+
+`aapt dump badging` (Release): `versionCode='4' versionName='1.3.0'`, `sdkVersion='26'`,
+`targetSdkVersion='35'`, keine `INTERNET`-Berechtigung.
+
+Neu abgedeckt: unmarkierte 2×2-Antwortkacheln über Bounds, Kahoot-Erkennung ohne Paketnamen
+und ohne Logo-Text, Fragen mit `„Frage 1: …“`-Präfix, Accessibility-Konfiguration
+(`canRetrieveWindowContent`, `canTakeScreenshot`, kein Paketfilter) sowie Klick-/Gestenpfad
+im Quelltext. Details: [`FIX_1_3_0.md`](FIX_1_3_0.md).
+
+**Weiterhin nicht durchgeführt:** Gerätetest. `adb devices` war erneut leer; Accessibility-
+Knotentexte einer realen Kahoot-Version, MIUI-Eigenheiten und echte Antipp-Trefferquote
+bleiben ungemessen. Die Ursachenanalyse stützt sich auf Codeprüfung und JVM-Regressionstests.

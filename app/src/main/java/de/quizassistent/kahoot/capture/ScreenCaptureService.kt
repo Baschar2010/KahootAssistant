@@ -99,6 +99,7 @@ class ScreenCaptureService : Service() {
                     } else raw
                     if (scaled !== raw) raw.recycle()
                     ScreenCaptureManager.latestBitmap = scaled
+                    ScreenCaptureManager.captureScale = resources.displayMetrics.widthPixels.toFloat() / scaled.width
                     ScreenCaptureManager.latestFrameAt = now
                     ScreenCaptureManager.frameVersion++
                     ScreenCaptureManager.isCapturing = true

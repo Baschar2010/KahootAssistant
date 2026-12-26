@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Quiz Assistant</string>
     <string name="accessibility_label">Quiz Assistant (Bildschirmlesen)</string>
-    <string name="accessibility_description">Liest sichtbare Texte anderer Apps und kann auf freigegebene Antworten klicken. Nur manuell aktivieren.</string>
+    <string name="accessibility_description">Liest sichtbare Texte anderer Apps und kann Antworten automatisch antippen. Nur manuell aktivieren; der Schalter in der App schaltet das Antippen jederzeit aus.</string>
 
     <string name="title_status">Status</string>
     <string name="title_permissions">Berechtigungen</string>
@@ -40,7 +40,8 @@
     <string name="selftest_running">Test läuft …</string>
 
     <string name="setting_autotap">Automatisches Antippen</string>
-    <string name="setting_autotap_summary">Nur wenn Bildschirmzugriff aktiv ist und explizit eingeschaltet</string>
+    <string name="setting_autotap_summary">Mit aktivem Bildschirmzugriff tippt die App die Antwort selbst; hier jederzeit abschaltbar</string>
+    <string name="setup_hint">Einmalig einrichten: Bei „Bildschirmzugriff“ auf Öffnen tippen und „Quiz Assistant (Bildschirmlesen)“ EINschalten. Danach liest die App Kahoot mit und tippt automatisch (im Statusfeld abschaltbar).</string>
     <string name="setting_scan_interval">Scan-Intervall</string>
     <string name="setting_capture_mode">Bildquelle</string>
     <string name="setting_theme">Darstellung</string>

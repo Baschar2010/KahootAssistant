@@ -39,20 +39,27 @@ class ScreenFrameTracker {
 
     val currentSequence: Long get() = sequence
 
+    private companion object {
+        val TIMER_OR_QUIZ = Regex(
+            "^\\d{1,2}:\\d{2}$|^(frage|question|antwort|answer|zeit|time|punkte|points|spieler|players)\\b",
+            RegexOption.IGNORE_CASE
+        )
+    }
+
     fun analyze(frame: ScreenFrame, preParsed: RecognizedQuestion? = null): FrameAnalysis {
         val texts = frame.lines.map { it.text }
-        val detection = KahootScreenDetector.detect(texts, frame.packageName)
+        val parsed = preParsed ?: QuestionParser.parseWithLines(frame.lines, frame.source)
+        val structured = parsed != null && parsed.options.size >= 2 &&
+            parsed.text.length >= 8 &&
+            (parsed.options.size >= 3 || texts.any { TIMER_OR_QUIZ.matches(TextNormalizer.display(it)) })
+        val detection = KahootScreenDetector.detect(texts, frame.packageName, structured)
         if (!detection.detected) {
             reset()
             return FrameAnalysis(FrameDecision.NOT_KAHOOT, null, detection, "", sequence, detection.reason)
         }
 
         // Nur semantisch relevante Zeilen; Timer und Kahoot-UI-Rauschen zählen nicht.
-        // Ein bereits geparster Accessibility-Frame spart den zweiten Clean-/Parse-Durchlauf.
-        val screenKey = if (preParsed != null)
-            preParsed.rawLines.joinToString("|") { TextNormalizer.ascii(it) }
-        else
-            QuestionParser.cleanLines(texts).joinToString("|") { TextNormalizer.ascii(it) }
+        val screenKey = (parsed?.rawLines ?: emptyList()).joinToString("|") { TextNormalizer.ascii(it) }
         if (screenKey == lastScreenKey && lastQuestion != null) {
             return FrameAnalysis(
                 FrameDecision.UNCHANGED, lastQuestion, detection, screenKey, sequence,
@@ -61,7 +68,6 @@ class ScreenFrameTracker {
         }
         lastScreenKey = screenKey
 
-        val parsed = preParsed ?: QuestionParser.parseWithLines(frame.lines, frame.source)
         if (parsed == null || parsed.options.size < 2) {
             lastIdentityKey = ""
             lastQuestion = null

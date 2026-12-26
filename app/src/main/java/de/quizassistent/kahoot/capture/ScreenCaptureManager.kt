@@ -19,6 +19,10 @@ object ScreenCaptureManager {
     @Volatile
     var frameVersion: Long = 0L
 
+    /** Faktor von Bitmap-Koordinaten zu vollen Display-Koordinaten (für Tap-Gesten). */
+    @Volatile
+    var captureScale: Float = 1f
+
     fun start(context: Context, projectionResult: Intent) {
         val intent = Intent(context, ScreenCaptureService::class.java).apply {
             action = ScreenCaptureService.ACTION_START

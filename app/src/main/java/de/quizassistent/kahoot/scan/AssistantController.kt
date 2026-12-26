@@ -8,6 +8,7 @@ import android.os.HandlerThread
 import de.quizassistent.kahoot.automation.QuizAccessibilityService
 import de.quizassistent.kahoot.capture.ScreenCaptureManager
 import de.quizassistent.kahoot.core.AppLog
+import de.quizassistent.kahoot.core.Bounds
 import de.quizassistent.kahoot.core.CaptureSource
 import de.quizassistent.kahoot.core.LogLevel
 import de.quizassistent.kahoot.core.Prefs
@@ -73,6 +74,9 @@ object AssistantController {
     private var scanCount = 0L
     private var lastOcrAt = 0L
     private var lastOcrFrameVersion = -1L
+    private var lastScreenCaptureAt = 0L
+    private var lastMissingAccessLog = 0L
+    private var lastAutoTapHintSequence = -1L
 
     @Volatile
     private var captureInFlight = false
@@ -177,12 +181,16 @@ object AssistantController {
                 lastOcrAt = now
                 lastOcrFrameVersion = ScreenCaptureManager.frameVersion
                 val ocrStarted = System.nanoTime()
-                val ocrLines = ocr?.recognizeLines(bitmap) ?: emptyList()
+                val ocrLines = recognizeScaled(bitmap, ScreenCaptureManager.captureScale)
                 ocrMs = (System.nanoTime() - ocrStarted) / 1_000_000L
                 lines = ScreenTextMerger.merge(accessLines, ocrLines)
                 source = if (accessLines.isEmpty()) CaptureSource.OCR else CaptureSource.MERGED
-            } else if (bitmap == null && !captureInFlight && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && service != null) {
+            } else if (bitmap == null && !captureInFlight &&
+                now - lastScreenCaptureAt > 1_000L &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && service != null
+            ) {
                 // Offizieller Accessibility-Screenshot, falls keine MediaProjection aktiv ist.
+                lastScreenCaptureAt = now
                 val expectedSequence = tracker.currentSequence
                 captureInFlight = true
                 service.captureScreen { bmp ->
@@ -194,7 +202,7 @@ object AssistantController {
                             return@post
                         }
                         val ocrStarted = System.nanoTime()
-                        val fallback = ocr?.recognizeLines(bmp) ?: emptyList()
+                        val fallback = recognizeScaled(bmp, 1f)
                         val elapsed = (System.nanoTime() - ocrStarted) / 1_000_000L
                         analyzeFrame(
                             lines = ScreenTextMerger.merge(emptyList(), fallback),
@@ -213,10 +221,17 @@ object AssistantController {
         }
 
         if (lines.isEmpty()) {
+            val missingAccess = service == null && mode != 2
+            if (missingAccess && now - lastMissingAccessLog > 8_000L) {
+                lastMissingAccessLog = now
+                AppLog.add(LogLevel.WARN, "Bildschirmzugriff fehlt: bei „Bildschirmzugriff“ auf Öffnen tippen und Dienst einschalten")
+            }
             publish(
                 state.copy(
                     kahootDetected = false,
-                    detectionStatus = "Kein Text auf dem Bildschirm",
+                    detectionStatus = if (missingAccess)
+                        "Bildschirmzugriff fehlt – bitte bei Berechtigungen aktivieren"
+                    else "Kein Text auf dem Bildschirm",
                     recognitionMs = (System.nanoTime() - startedNs) / 1_000_000L,
                     ocrMs = ocrMs,
                     frameAgeMs = frameAge
@@ -306,7 +321,13 @@ object AssistantController {
             AppLog.add(LogLevel.WARN, "Keine sichere Antwort (${(result.confidence * 100).toInt()} %)")
             return
         }
-        if (!allowTap || !p.autoTap) return
+        if (!allowTap || !p.autoTap) {
+            if (!p.autoTap && analysis.sequence != lastAutoTapHintSequence) {
+                lastAutoTapHintSequence = analysis.sequence
+                AppLog.add(LogLevel.INFO, "Antwort gefunden, aber AutoTap ist aus – Schalter „Automatisches Antippen“ im Statusfeld prüfen")
+            }
+            return
+        }
         if (tracker.currentSequence != analysis.sequence) {
             AppLog.add(LogLevel.INFO, "Antippen verworfen: Frage bereits gewechselt")
             return
@@ -318,6 +339,21 @@ object AssistantController {
         }
         val option = question.options.firstOrNull { it.index == result.optionIndex } ?: return
         service.tap(option.text, option.bounds)
+    }
+
+    private fun recognizeScaled(bitmap: android.graphics.Bitmap, scale: Float): List<de.quizassistent.kahoot.core.OcrLine> {
+        val lines = ocr?.recognizeLines(bitmap) ?: return emptyList()
+        if (scale == 1f) return lines
+        return lines.map { line ->
+            line.copy(bounds = line.bounds?.let { b ->
+                Bounds(
+                    (b.left * scale).toInt(),
+                    (b.top * scale).toInt(),
+                    (b.right * scale).toInt(),
+                    (b.bottom * scale).toInt()
+                )
+            })
+        }
     }
 
     private fun publish(next: AssistantState) {

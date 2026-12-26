@@ -9,6 +9,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_AUTO_TAP, true)
         set(value) = sp.edit().putBoolean(KEY_AUTO_TAP, value).apply()
 
+    var autoStart: Boolean
+        get() = sp.getBoolean(KEY_AUTO_START, true)
+        set(value) = sp.edit().putBoolean(KEY_AUTO_START, value).apply()
+
     var scanIntervalMs: Int
         get() = sp.getInt(KEY_SCAN_INTERVAL, 400)
         set(value) = sp.edit().putInt(KEY_SCAN_INTERVAL, value).apply()
@@ -27,6 +31,7 @@ class Prefs(context: Context) {
 
     companion object {
         private const val KEY_AUTO_TAP = "auto_tap"
+        private const val KEY_AUTO_START = "auto_start"
         private const val KEY_SCAN_INTERVAL = "scan_interval"
         private const val KEY_CAPTURE_MODE = "capture_mode"
         private const val KEY_MIN_CONFIDENCE = "min_confidence"
